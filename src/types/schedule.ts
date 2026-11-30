@@ -121,26 +121,6 @@ export interface SubjectPreset {
   repeatEndDate?: string | null;
 }
 
-export interface NotificationPreferences {
-  enabled: boolean;
-  /** Số phút nhắc trước khi sự kiện bắt đầu (VD: [15, 30]) */
-  remindBeforeMinutes: number[];
-  categories: {
-    work: boolean;
-    study: boolean;
-    personal: boolean;
-  };
-  morningSummaryEnabled: boolean;
-  /** Format "HH:mm" (24h) */
-  morningSummaryTime: string;
-  eveningSummaryEnabled: boolean;
-  /** Format "HH:mm" (24h) */
-  eveningSummaryTime: string;
-  shiftEndReminderEnabled: boolean;
-  /** IANA timezone (default "Asia/Ho_Chi_Minh") */
-  timezone: string;
-}
-
 export interface PlannerSettings {
   travelBufferMinutes: number;
   dayStartTime: string;
@@ -148,7 +128,8 @@ export interface PlannerSettings {
   minFreeGapMinutes: number;
   theme: "system" | "light" | "dark";
   monthlyIncomeGoal: number;
-  notifications: NotificationPreferences;
+  /** Số phút báo chuông trước trên Lịch iPhone (.ics); 0 = tắt báo chuông */
+  calendarAlertMinutes: number;
 }
 
 export interface WidgetEventItem {

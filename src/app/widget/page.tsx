@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WidgetGlanceView } from "@/components/WidgetGlanceView";
 import { getWorkspaceFromDb } from "@/lib/db";
-import { buildWidgetSnapshot } from "@/lib/notification-engine";
+import { buildWidgetSnapshot } from "@/lib/widget-engine";
 import { createSamplePlannerState } from "@/lib/sample-data";
 import { validateAndParseState } from "@/lib/storage";
 

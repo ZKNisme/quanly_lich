@@ -1,7 +1,6 @@
 import type {
   JobDefaultSessionTimes,
   JobProfile,
-  NotificationPreferences,
   PlannerSettings,
   PlannerState,
   ShiftTemplate,
@@ -62,22 +61,6 @@ export const DEFAULT_JOBS: JobProfile[] = [
   },
 ];
 
-export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  enabled: true,
-  remindBeforeMinutes: [30],
-  categories: {
-    work: true,
-    study: true,
-    personal: true,
-  },
-  morningSummaryEnabled: true,
-  morningSummaryTime: "07:00",
-  eveningSummaryEnabled: true,
-  eveningSummaryTime: "21:00",
-  shiftEndReminderEnabled: true,
-  timezone: "Asia/Ho_Chi_Minh",
-};
-
 export const DEFAULT_SETTINGS: PlannerSettings = {
   travelBufferMinutes: 0,
   dayStartTime: "00:00",
@@ -85,11 +68,7 @@ export const DEFAULT_SETTINGS: PlannerSettings = {
   minFreeGapMinutes: 30,
   theme: "light",
   monthlyIncomeGoal: 8000000,
-  notifications: {
-    ...DEFAULT_NOTIFICATION_PREFERENCES,
-    remindBeforeMinutes: [...DEFAULT_NOTIFICATION_PREFERENCES.remindBeforeMinutes],
-    categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories },
-  },
+  calendarAlertMinutes: 30,
 };
 
 export const DEFAULT_SHIFT_TEMPLATES: ShiftTemplate[] = [
@@ -152,15 +131,6 @@ export function createSamplePlannerState(): PlannerState {
       },
     })),
     freeSlots: [],
-    settings: {
-      ...DEFAULT_SETTINGS,
-      notifications: {
-        ...DEFAULT_NOTIFICATION_PREFERENCES,
-        remindBeforeMinutes: [
-          ...DEFAULT_NOTIFICATION_PREFERENCES.remindBeforeMinutes,
-        ],
-        categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories },
-      },
-    },
+    settings: { ...DEFAULT_SETTINGS },
   };
 }

@@ -5,7 +5,7 @@ import {
   DEFAULT_TIMEZONE,
   getResolvedEventsForIsoDate,
   getZonedNowParts,
-} from "@/lib/notification-engine";
+} from "@/lib/widget-engine";
 import type { EventCategory, PlannerState } from "@/types/schedule";
 
 function escapeIcsText(value: string): string {
@@ -79,10 +79,13 @@ export function generatePlannerIcs(
   const daysForward = options.daysForward ?? 60;
   const categoryFilter = options.categoryFilter ?? "all";
 
-  const prefs = state.settings.notifications;
-  const timezone = prefs?.timezone || DEFAULT_TIMEZONE;
+  const timezone = DEFAULT_TIMEZONE;
   const zoned = getZonedNowParts(now, timezone);
   const dtStamp = formatUtcTimestamp(now);
+  const alertMinutes = Math.max(
+    0,
+    Math.round(state.settings.calendarAlertMinutes ?? 30)
+  );
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
@@ -111,11 +114,6 @@ export function generatePlannerIcs(
       "END:VTIMEZONE"
     );
   }
-
-  const alarmMinutes =
-    prefs?.enabled && prefs.remindBeforeMinutes.length > 0
-      ? prefs.remindBeforeMinutes
-      : [30];
 
   for (let delta = -daysBack; delta <= daysForward; delta++) {
     const isoDate = addDaysIso(zoned.isoDate, delta);
@@ -185,19 +183,14 @@ export function generatePlannerIcs(
         lines.push(`LOCATION:${escapeIcsText(occ.event.note)}`);
       }
 
-      const shouldAddAlarms =
-        !prefs || (prefs.enabled && prefs.categories[occ.event.category]);
-      if (shouldAddAlarms) {
-        for (const mins of alarmMinutes) {
-          const trigger = mins === 0 ? "PT0M" : `-PT${mins}M`;
-          lines.push(
-            "BEGIN:VALARM",
-            "ACTION:DISPLAY",
-            `DESCRIPTION:${escapeIcsText(summary)}`,
-            `TRIGGER:${trigger}`,
-            "END:VALARM"
-          );
-        }
+      if (alertMinutes > 0) {
+        lines.push(
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${escapeIcsText(summary)}`,
+          `TRIGGER:-PT${alertMinutes}M`,
+          "END:VALARM"
+        );
       }
 
       lines.push("END:VEVENT");

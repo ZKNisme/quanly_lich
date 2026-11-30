@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Video quay hướng dẫn tạm
+videos/raw/

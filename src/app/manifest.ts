@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Lịch Bánh Bao — Lịch Tuần & Tính Lương",
     short_name: "Lịch Bánh Bao",
     description:
-      "Quản lý lịch học, chốt ca làm, nhận thông báo & tính lương Part-time chủ đề Bánh Bao Nhím.",
+      "Quản lý lịch học, chốt ca làm & tính lương Part-time chủ đề Bánh Bao Nhím.",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,13 +1,10 @@
 import {
   DAY_FULL_LABELS,
-  formatDurationVi,
-  formatTimeRangeShort,
   getEffectiveEndMinutes,
   isOvernightShift,
   isWeeklyEventActiveOnDate,
   timeToMinutes,
 } from "@/lib/date-utils";
-import { formatCurrencyVnd } from "@/lib/job-meta";
 import {
   calculateShiftPay,
   computePeriodIncomeSummary,
@@ -39,15 +36,6 @@ export interface ZonedNowParts {
   nowTime: string;
   timezone: string;
   pseudoLocalDate: Date;
-}
-
-export interface DueNotification {
-  dedupeKey: string;
-  kind: "event_reminder" | "morning_summary" | "evening_summary" | "shift_end";
-  title: string;
-  body: string;
-  url: string;
-  tag: string;
 }
 
 export function resolveSafeTimezone(tz?: string | null): string {
@@ -246,10 +234,7 @@ export function buildWidgetSnapshot(
   now: Date = new Date(),
   overrideTimezone?: string | null
 ): WidgetSnapshot {
-  const zoned = getZonedNowParts(
-    now,
-    overrideTimezone ?? state.settings.notifications?.timezone
-  );
+  const zoned = getZonedNowParts(now, overrideTimezone ?? DEFAULT_TIMEZONE);
   const yesterdayIso = addDaysIso(zoned.isoDate, -1);
   const tomorrowIso = addDaysIso(zoned.isoDate, 1);
 
@@ -331,216 +316,4 @@ export function buildWidgetSnapshot(
       monthPercent,
     },
   };
-}
-
-function formatLeadPhrase(minutes: number): string {
-  if (minutes === 0) return "đến giờ ngay";
-  if (minutes < 60) return `còn ${minutes} phút`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `còn ${h} tiếng` : `còn ${h}g ${m}p`;
-}
-
-function buildDaySummaryLine(occs: ResolvedDateOccurrence[]): string {
-  const workCount = occs.filter((o) => o.event.category === "work").length;
-  const studyCount = occs.filter((o) => o.event.category === "study").length;
-  const personalCount = occs.filter((o) => o.event.category === "personal").length;
-
-  const parts: string[] = [];
-  if (workCount > 0) parts.push(`${workCount} ca làm`);
-  if (studyCount > 0) parts.push(`${studyCount} buổi học`);
-  if (personalCount > 0) parts.push(`${personalCount} lịch cá nhân`);
-  return parts.join(", ");
-}
-
-export function computeDueNotifications(
-  state: PlannerState,
-  now: Date = new Date()
-): { zoned: ZonedNowParts; notifications: DueNotification[] } {
-  const prefs = state.settings.notifications;
-  const zoned = getZonedNowParts(now, prefs?.timezone);
-
-  if (!prefs || !prefs.enabled) {
-    return { zoned, notifications: [] };
-  }
-
-  const due: DueNotification[] = [];
-  const yesterdayIso = addDaysIso(zoned.isoDate, -1);
-  const tomorrowIso = addDaysIso(zoned.isoDate, 1);
-
-  const yesterdayOccs = getResolvedEventsForIsoDate(state, yesterdayIso);
-  const todayOccs = getResolvedEventsForIsoDate(state, zoned.isoDate);
-  const tomorrowOccs = getResolvedEventsForIsoDate(state, tomorrowIso);
-
-  // 1. Pre-event reminders (today + tomorrow early morning that cross midnight)
-  const leadTimes = prefs.remindBeforeMinutes ?? [];
-  const checkCandidates: Array<{ occ: ResolvedDateOccurrence; dayOffset: 0 | 1 }> = [
-    ...todayOccs.map((occ) => ({ occ, dayOffset: 0 as const })),
-    ...tomorrowOccs.map((occ) => ({ occ, dayOffset: 1 as const })),
-  ];
-
-  for (const { occ, dayOffset } of checkCandidates) {
-    const cat = occ.event.category;
-    if (!prefs.categories[cat]) continue;
-
-    const startOffset = timeToMinutes(occ.event.startTime) + dayOffset * 1440;
-    const minutesUntilStart = startOffset - zoned.minutesOfDay;
-    if (minutesUntilStart < -2) continue;
-
-    for (const lead of leadTimes) {
-      const targetMinute = startOffset - lead;
-      const elapsed = zoned.minutesOfDay - targetMinute;
-      // Trigger within a 12-minute window after the scheduled lead time
-      if (elapsed >= 0 && elapsed <= 12) {
-        const range = formatTimeRangeShort(
-          occ.event.startTime,
-          occ.event.endTime,
-          occ.isOvernight
-        );
-        const leadLabel = formatLeadPhrase(lead);
-        let title = "";
-        const bodyParts: string[] = [`⏰ ${range}`];
-
-        if (cat === "work") {
-          title = `💼 Sắp tới ca ${occ.displayTitle} (${leadLabel})`;
-          if (occ.payAmount !== null) {
-            bodyParts.push(`Dự kiến ${formatCurrencyVnd(occ.payAmount)}`);
-          }
-        } else if (cat === "study") {
-          title = `📚 Sắp vào học ${occ.displayTitle} (${leadLabel})`;
-        } else {
-          title = `🌟 Sắp đến lịch: ${occ.displayTitle} (${leadLabel})`;
-        }
-
-        if (occ.event.note) {
-          bodyParts.push(occ.event.note);
-        }
-
-        due.push({
-          dedupeKey: `ev:${occ.originalEvent.id}:${occ.isoDate}:m${lead}`,
-          kind: "event_reminder",
-          title,
-          body: bodyParts.join(" • "),
-          url: "/",
-          tag: `event-${occ.originalEvent.id}-${occ.isoDate}`,
-        });
-      }
-    }
-  }
-
-  // 2. Shift-end reminder (15 mins after work shift finishes if not yet confirmed)
-  if (prefs.shiftEndReminderEnabled) {
-    const shiftCandidates: Array<{ occ: ResolvedDateOccurrence; dayOffset: -1 | 0 }> = [
-      ...yesterdayOccs
-        .filter((occ) => occ.event.category === "work" && occ.isOvernight)
-        .map((occ) => ({ occ, dayOffset: -1 as const })),
-      ...todayOccs
-        .filter((occ) => occ.event.category === "work" && !occ.isOvernight)
-        .map((occ) => ({ occ, dayOffset: 0 as const })),
-    ];
-
-    for (const { occ, dayOffset } of shiftCandidates) {
-      if (occ.isCompleted) continue;
-      const endOffset =
-        getEffectiveEndMinutes(
-          occ.event.startTime,
-          occ.event.endTime,
-          occ.isOvernight
-        ) +
-        dayOffset * 1440;
-
-      const targetMinute = endOffset + 15;
-      const elapsed = zoned.minutesOfDay - targetMinute;
-      if (elapsed >= 0 && elapsed <= 35) {
-        const range = formatTimeRangeShort(
-          occ.event.startTime,
-          occ.event.endTime,
-          occ.isOvernight
-        );
-        const payText =
-          occ.payAmount !== null
-            ? ` (${formatCurrencyVnd(occ.payAmount)})`
-            : "";
-        due.push({
-          dedupeKey: `shift_end:${occ.originalEvent.id}:${occ.isoDate}`,
-          kind: "shift_end",
-          title: `✅ Tan ca ${occ.displayTitle} rồi!`,
-          body: `Nhớ vào chốt giờ thực tế ca ${range}${payText} nhé.`,
-          url: "/?tab=income",
-          tag: `shift-end-${occ.originalEvent.id}-${occ.isoDate}`,
-        });
-      }
-    }
-  }
-
-  // 3. Morning daily summary (90-minute window to work nicely with Vercel daily cron too)
-  if (prefs.morningSummaryEnabled) {
-    const target = timeToMinutes(prefs.morningSummaryTime);
-    const elapsed = zoned.minutesOfDay - target;
-    if (elapsed >= 0 && elapsed <= 90) {
-      const todayLabel = `${DAY_FULL_LABELS[zoned.dayOfWeek]} (${formatShortDateIso(zoned.isoDate)})`;
-      if (todayOccs.length === 0) {
-        due.push({
-          dedupeKey: `summary:morning:${zoned.isoDate}`,
-          kind: "morning_summary",
-          title: `🥟 Chào buổi sáng — ${todayLabel}`,
-          body: "Hôm nay bạn trống lịch cả ngày! Nghỉ ngơi thoải mái hoặc nhận thêm ca nhé.",
-          url: "/",
-          tag: `morning-${zoned.isoDate}`,
-        });
-      } else {
-        const summary = buildDaySummaryLine(todayOccs);
-        const first = todayOccs[0];
-        const todayTimeline = buildDayTimeline(
-          todayOccs.map((o) => o.event),
-          state.settings
-        );
-        const freeMins = todayTimeline.reduce(
-          (sum, item) => (item.type === "free" ? sum + item.durationMinutes : sum),
-          0
-        );
-        due.push({
-          dedupeKey: `summary:morning:${zoned.isoDate}`,
-          kind: "morning_summary",
-          title: `🥟 Lịch ${todayLabel}: ${summary}`,
-          body: `Mở đầu lúc ${first.event.startTime} (${first.displayTitle}) • Còn rảnh ${formatDurationVi(freeMins)}.`,
-          url: "/",
-          tag: `morning-${zoned.isoDate}`,
-        });
-      }
-    }
-  }
-
-  // 4. Evening tomorrow preview
-  if (prefs.eveningSummaryEnabled) {
-    const target = timeToMinutes(prefs.eveningSummaryTime);
-    const elapsed = zoned.minutesOfDay - target;
-    if (elapsed >= 0 && elapsed <= 45) {
-      const tomorrowDow = getDayOfWeekFromIso(tomorrowIso);
-      const tomorrowLabel = `${DAY_FULL_LABELS[tomorrowDow]} (${formatShortDateIso(tomorrowIso)})`;
-      if (tomorrowOccs.length === 0) {
-        due.push({
-          dedupeKey: `summary:evening:${zoned.isoDate}`,
-          kind: "evening_summary",
-          title: `🌙 Lịch ngày mai — ${tomorrowLabel}`,
-          body: "Ngày mai chưa có lịch nào. Ngủ ngon nhé!",
-          url: "/",
-          tag: `evening-${zoned.isoDate}`,
-        });
-      } else {
-        const summary = buildDaySummaryLine(tomorrowOccs);
-        const first = tomorrowOccs[0];
-        due.push({
-          dedupeKey: `summary:evening:${zoned.isoDate}`,
-          kind: "evening_summary",
-          title: `🌙 Ngày mai (${DAY_FULL_LABELS[tomorrowDow]}): ${summary}`,
-          body: `Việc đầu tiên lúc ${first.event.startTime} — ${first.displayTitle}. Chuẩn bị sớm nhé!`,
-          url: "/",
-          tag: `evening-${zoned.isoDate}`,
-        });
-      }
-    }
-  }
-
-  return { zoned, notifications: due };
 }
