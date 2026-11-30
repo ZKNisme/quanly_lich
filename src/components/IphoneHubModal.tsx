@@ -284,6 +284,22 @@ export function IphoneHubModal({
     [origin]
   );
 
+  const handleOpenScriptable = async () => {
+    try {
+      await navigator.clipboard.writeText(scriptableCode);
+      setCopiedKey("scriptable");
+      onToast("Đã copy sẵn mã — chỉ cần bấm Dán trong Scriptable!");
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === "scriptable" ? null : prev));
+      }, 2200);
+    } catch {
+      onToast("Đang mở Scriptable...");
+    }
+
+    // Jump directly into Scriptable's New Script editor on iPhone
+    window.location.assign("scriptable:///add");
+  };
+
   const needsIosHomeScreenFirst = env.isIos && !env.isStandalone;
 
   return (
@@ -761,24 +777,18 @@ export function IphoneHubModal({
                 <div className="flex gap-1.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      copyText(
-                        "scriptable",
-                        scriptableCode,
-                        "Đã copy mã Scriptable!"
-                      )
-                    }
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#231F20] py-2 px-3 text-xs font-bold text-[#FFFDF9] hover:bg-black active:scale-[0.99] transition"
+                    onClick={handleOpenScriptable}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#231F20] py-2 px-3 text-xs font-bold text-[#FFFDF9] hover:bg-black transition"
                   >
                     {copiedKey === "scriptable" ? (
                       <Check className="h-3.5 w-3.5 text-[#FF7A00]" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5 text-[#FF7A00]" />
+                      <ExternalLink className="h-3.5 w-3.5 text-[#FF7A00]" />
                     )}
                     <span>
                       {copiedKey === "scriptable"
-                        ? "Đã copy mã!"
-                        : "Copy mã Scriptable"}
+                        ? "Đã copy • Đang mở Scriptable"
+                        : "Mở trong Scriptable"}
                     </span>
                   </button>
                   <button
@@ -801,16 +811,26 @@ export function IphoneHubModal({
                       className="overflow-hidden pt-1.5 border-t border-orange-100 space-y-1 text-[11px] text-[#231F20]/75 leading-relaxed"
                     >
                       <li>
-                        1. Tải app <strong>Scriptable</strong> (miễn phí) → bấm{" "}
-                        <strong>+</strong> → dán mã → lưu.
+                        1. Chưa có app?{" "}
+                        <a
+                          href="https://apps.apple.com/app/id1405459188"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-bold text-[#FF7A00] underline"
+                        >
+                          Tải Scriptable miễn phí
+                        </a>
+                        .
                       </li>
                       <li>
-                        2. Giữ Màn hình chính → <strong>+</strong> → chọn{" "}
-                        <strong>Scriptable</strong> (cỡ Nhỏ / Vừa / Lớn).
+                        2. Bấm <strong>Mở trong Scriptable</strong> (tự copy mã
+                        &amp; nhảy thẳng sang trang tạo mới) → bấm{" "}
+                        <strong>Dán</strong> → lưu.
                       </li>
                       <li>
-                        3. Giữ Widget → <strong>Sửa tiện ích</strong> → chọn
-                        script vừa lưu.
+                        3. Giữ Màn hình chính → <strong>+</strong> → chọn{" "}
+                        <strong>Scriptable</strong> → giữ Widget →{" "}
+                        <strong>Sửa tiện ích</strong> → chọn script vừa lưu.
                       </li>
                     </motion.ol>
                   )}
