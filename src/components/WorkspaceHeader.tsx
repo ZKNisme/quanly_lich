@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { BaoNhimLogo } from "@/components/BaoNhimLogo";
 
 interface WorkspaceHeaderProps {
@@ -8,6 +8,8 @@ interface WorkspaceHeaderProps {
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onResetToTodayWeek: () => void;
+  onOpenIphoneHub: (tab: "notifications" | "widget") => void;
+  isPushSubscribed: boolean;
   weekTitle: string;
   isHydrated: boolean;
 }
@@ -17,6 +19,8 @@ export function WorkspaceHeader({
   onPrevWeek,
   onNextWeek,
   onResetToTodayWeek,
+  onOpenIphoneHub,
+  isPushSubscribed,
   weekTitle,
   isHydrated,
 }: WorkspaceHeaderProps) {
@@ -25,22 +29,37 @@ export function WorkspaceHeader({
       {/* Row 1: Bánh Bao Nhím Logo + Title + Week Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <BaoNhimLogo className="h-11 w-11 sm:h-12 sm:w-12 shrink-0" />
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#231F20]">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#231F20] truncate">
               Lịch Bánh Bao
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            aria-label="Tải lại trang"
-            title="Tải lại trang"
-            className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
+          <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenIphoneHub("notifications")}
+              aria-label="Thông báo & Tiện ích"
+              title="Thông báo & Tiện ích"
+              className="relative flex h-9 w-9 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
+            >
+              <Bell className="h-4 w-4" />
+              {isPushSubscribed && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-[#FFFDF9]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              aria-label="Tải lại trang"
+              title="Tải lại trang"
+              className="flex h-9 w-9 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Right Control Cluster */}
@@ -83,6 +102,19 @@ export function WorkspaceHeader({
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenIphoneHub("notifications")}
+            aria-label="Thông báo & Tiện ích"
+            title="Thông báo & Tiện ích"
+            className="hidden lg:flex relative h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
+          >
+            <Bell className="h-4 w-4" />
+            {isPushSubscribed && (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-[#FFFDF9]" />
+            )}
+          </button>
 
           <button
             type="button"

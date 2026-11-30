@@ -15,6 +15,7 @@ import {
   EventShiftModal,
   type EventShiftDraft,
 } from "@/components/EventShiftModal";
+import { IphoneHubModal } from "@/components/IphoneHubModal";
 import { JobColumnModal } from "@/components/JobColumnModal";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { MobileIncomeJobsView } from "@/components/MobileIncomeJobsView";
@@ -27,7 +28,12 @@ import {
   getWeekKeyByOffset,
   toMondayFirstDay,
 } from "@/lib/date-utils";
+import { computeDueNotifications } from "@/lib/notification-engine";
 import { expandWorkOccurrencesForWeekOffset } from "@/lib/payroll-engine";
+import {
+  getExistingPushSubscription,
+  registerAppServiceWorker,
+} from "@/lib/push-client";
 import { getEventsForWeek } from "@/lib/schedule-engine";
 import {
   generateId,
@@ -43,6 +49,7 @@ import type {
   DayOfWeek,
   EventCategory,
   JobProfile,
+  NotificationPreferences,
   PlannerState,
   RepeatMode,
   ScheduleEvent,
@@ -80,6 +87,10 @@ export function SchedulePlannerApp() {
   >(null);
   const [showSubjectsModal, setShowSubjectsModal] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
+  const [iphoneHubTab, setIphoneHubTab] = useState<
+    null | "notifications" | "widget"
+  >(null);
+  const [isPushSubscribed, setIsPushSubscribed] = useState(false);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,6 +166,89 @@ export function SchedulePlannerApp() {
       setToast(null);
     }, 2800);
   }, []);
+
+  // Register Service Worker proactively for iOS Web Push + check URL deep links
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initPwaAndDeepLinks() {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      const openParam = params.get("open");
+
+      await registerAppServiceWorker();
+      const existingSub = await getExistingPushSubscription();
+      if (cancelled) return;
+
+      setIsPushSubscribed(Boolean(existingSub));
+
+      if (tabParam === "income") {
+        setMobileTab("income");
+      }
+      if (openParam === "notifications") {
+        setIphoneHubTab("notifications");
+      } else if (openParam === "widget") {
+        setIphoneHubTab("widget");
+      }
+    }
+
+    void initPwaAndDeepLinks();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Lightweight foreground reminder toast watcher while app is open
+  useEffect(() => {
+    if (!isHydrated || !state.settings.notifications?.enabled) return;
+
+    const checkLocalReminders = () => {
+      try {
+        const { notifications } = computeDueNotifications(state, new Date());
+        if (notifications.length === 0) return;
+
+        const storageKey = "vui-local-notified:v1";
+        const raw = window.localStorage.getItem(storageKey);
+        const seenMap: Record<string, number> = raw ? JSON.parse(raw) : {};
+        const nowTs = Date.now();
+
+        // Keep only entries from last 3 days
+        for (const [k, ts] of Object.entries(seenMap)) {
+          if (nowTs - ts > 3 * 24 * 60 * 60 * 1000) {
+            delete seenMap[k];
+          }
+        }
+
+        const firstUnseen = notifications.find(
+          (n) => n.kind === "event_reminder" && !seenMap[n.dedupeKey]
+        );
+        if (firstUnseen) {
+          seenMap[firstUnseen.dedupeKey] = nowTs;
+          window.localStorage.setItem(storageKey, JSON.stringify(seenMap));
+          showToast(`${firstUnseen.title} — ${firstUnseen.body}`);
+        }
+      } catch {
+        // Ignore foreground watcher storage errors gracefully
+      }
+    };
+
+    const timer = setInterval(checkLocalReminders, 45_000);
+    return () => clearInterval(timer);
+  }, [isHydrated, state, showToast]);
+
+  const handleUpdateNotifications = useCallback(
+    (nextPrefs: NotificationPreferences) => {
+      commitPlannerChange((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          notifications: nextPrefs,
+        },
+      }));
+      showToast("Đã lưu cài đặt thông báo");
+    },
+    [commitPlannerChange, showToast]
+  );
 
   const activeWeekKey = useMemo(
     () => getWeekKeyByOffset(weekOffset),
@@ -596,6 +690,8 @@ export function SchedulePlannerApp() {
           setWeekOffset(0);
           setUserSelectedDay(null);
         }}
+        onOpenIphoneHub={(tab) => setIphoneHubTab(tab)}
+        isPushSubscribed={isPushSubscribed}
         weekTitle={weekTitle}
         isHydrated={isHydrated}
       />
@@ -793,6 +889,17 @@ export function SchedulePlannerApp() {
           weekTitle={weekTitle}
           onCopied={(msg) => showToast(msg)}
           onClose={() => setShowCopyModal(false)}
+        />
+      )}
+
+      {iphoneHubTab !== null && (
+        <IphoneHubModal
+          initialTab={iphoneHubTab}
+          state={state}
+          onUpdateNotifications={handleUpdateNotifications}
+          onSubscriptionStatusChange={setIsPushSubscribed}
+          onToast={showToast}
+          onClose={() => setIphoneHubTab(null)}
         />
       )}
     </div>

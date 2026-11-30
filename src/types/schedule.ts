@@ -121,6 +121,26 @@ export interface SubjectPreset {
   repeatEndDate?: string | null;
 }
 
+export interface NotificationPreferences {
+  enabled: boolean;
+  /** Số phút nhắc trước khi sự kiện bắt đầu (VD: [15, 30]) */
+  remindBeforeMinutes: number[];
+  categories: {
+    work: boolean;
+    study: boolean;
+    personal: boolean;
+  };
+  morningSummaryEnabled: boolean;
+  /** Format "HH:mm" (24h) */
+  morningSummaryTime: string;
+  eveningSummaryEnabled: boolean;
+  /** Format "HH:mm" (24h) */
+  eveningSummaryTime: string;
+  shiftEndReminderEnabled: boolean;
+  /** IANA timezone (default "Asia/Ho_Chi_Minh") */
+  timezone: string;
+}
+
 export interface PlannerSettings {
   travelBufferMinutes: number;
   dayStartTime: string;
@@ -128,6 +148,51 @@ export interface PlannerSettings {
   minFreeGapMinutes: number;
   theme: "system" | "light" | "dark";
   monthlyIncomeGoal: number;
+  notifications: NotificationPreferences;
+}
+
+export interface WidgetEventItem {
+  id: string;
+  title: string;
+  displayTitle: string;
+  category: EventCategory;
+  isoDate: string;
+  startTime: string;
+  endTime: string;
+  isOvernight: boolean;
+  note: string;
+  jobName: string | null;
+  jobColor: JobBadgeColor | null;
+  payAmount: number | null;
+  isCompleted: boolean;
+  status: "past" | "now" | "upcoming";
+  startsInMinutes: number | null;
+  remainingMinutes: number | null;
+  isTomorrow?: boolean;
+}
+
+export interface WidgetSnapshot {
+  generatedAt: string;
+  timezone: string;
+  todayIso: string;
+  tomorrowIso: string;
+  todayFullLabel: string;
+  todayShortDate: string;
+  nowTime: string;
+  currentEvent: WidgetEventItem | null;
+  nextEvent: WidgetEventItem | null;
+  todayEvents: WidgetEventItem[];
+  tomorrowEvents: WidgetEventItem[];
+  todayFreeMinutes: number;
+  income: {
+    weekTotal: number;
+    weekEarned: number;
+    weekShifts: number;
+    monthTotal: number;
+    monthEarned: number;
+    monthGoal: number;
+    monthPercent: number;
+  };
 }
 
 export interface PlannerState {

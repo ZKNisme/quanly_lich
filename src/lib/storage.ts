@@ -2,6 +2,7 @@ import { isOvernightShift, isValidTimeRange } from "@/lib/date-utils";
 import {
   createSamplePlannerState,
   DEFAULT_JOBS,
+  DEFAULT_NOTIFICATION_PREFERENCES,
   DEFAULT_SESSION_TIMES,
   DEFAULT_SETTINGS,
   DEFAULT_SHIFT_TEMPLATES,
@@ -14,6 +15,7 @@ import type {
   JobBadgeColor,
   JobDefaultSessionTimes,
   JobProfile,
+  NotificationPreferences,
   PayType,
   PlannerSettings,
   PlannerState,
@@ -397,8 +399,98 @@ function sanitizeSubject(raw: unknown): SubjectPreset | null {
   };
 }
 
+function cloneDefaultNotifications(): NotificationPreferences {
+  return {
+    ...DEFAULT_NOTIFICATION_PREFERENCES,
+    remindBeforeMinutes: [
+      ...DEFAULT_NOTIFICATION_PREFERENCES.remindBeforeMinutes,
+    ],
+    categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories },
+  };
+}
+
+function sanitizeNotifications(raw: unknown): NotificationPreferences {
+  const defaults = cloneDefaultNotifications();
+  if (!raw || typeof raw !== "object") return defaults;
+  const obj = raw as Record<string, unknown>;
+  const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+  let remindBeforeMinutes = defaults.remindBeforeMinutes;
+  if (Array.isArray(obj.remindBeforeMinutes)) {
+    const valid = Array.from(
+      new Set(
+        obj.remindBeforeMinutes
+          .filter(
+            (n): n is number =>
+              typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 240
+          )
+          .map((n) => Math.round(n))
+      )
+    ).sort((a, b) => a - b);
+    remindBeforeMinutes = valid;
+  }
+
+  const rawCats =
+    obj.categories && typeof obj.categories === "object"
+      ? (obj.categories as Record<string, unknown>)
+      : null;
+
+  const timezone =
+    typeof obj.timezone === "string" && obj.timezone.trim().length > 0
+      ? obj.timezone.trim().slice(0, 64)
+      : defaults.timezone;
+
+  return {
+    enabled:
+      typeof obj.enabled === "boolean" ? obj.enabled : defaults.enabled,
+    remindBeforeMinutes,
+    categories: {
+      work:
+        rawCats && typeof rawCats.work === "boolean"
+          ? rawCats.work
+          : defaults.categories.work,
+      study:
+        rawCats && typeof rawCats.study === "boolean"
+          ? rawCats.study
+          : defaults.categories.study,
+      personal:
+        rawCats && typeof rawCats.personal === "boolean"
+          ? rawCats.personal
+          : defaults.categories.personal,
+    },
+    morningSummaryEnabled:
+      typeof obj.morningSummaryEnabled === "boolean"
+        ? obj.morningSummaryEnabled
+        : defaults.morningSummaryEnabled,
+    morningSummaryTime:
+      typeof obj.morningSummaryTime === "string" &&
+      timePattern.test(obj.morningSummaryTime)
+        ? obj.morningSummaryTime
+        : defaults.morningSummaryTime,
+    eveningSummaryEnabled:
+      typeof obj.eveningSummaryEnabled === "boolean"
+        ? obj.eveningSummaryEnabled
+        : defaults.eveningSummaryEnabled,
+    eveningSummaryTime:
+      typeof obj.eveningSummaryTime === "string" &&
+      timePattern.test(obj.eveningSummaryTime)
+        ? obj.eveningSummaryTime
+        : defaults.eveningSummaryTime,
+    shiftEndReminderEnabled:
+      typeof obj.shiftEndReminderEnabled === "boolean"
+        ? obj.shiftEndReminderEnabled
+        : defaults.shiftEndReminderEnabled,
+    timezone,
+  };
+}
+
 function sanitizeSettings(raw: unknown): PlannerSettings {
-  if (!raw || typeof raw !== "object") return { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== "object") {
+    return {
+      ...DEFAULT_SETTINGS,
+      notifications: cloneDefaultNotifications(),
+    };
+  }
   const obj = raw as Record<string, unknown>;
   const buffer =
     typeof obj.travelBufferMinutes === "number" &&
@@ -452,6 +544,7 @@ function sanitizeSettings(raw: unknown): PlannerSettings {
     minFreeGapMinutes,
     theme: "light",
     monthlyIncomeGoal,
+    notifications: sanitizeNotifications(obj.notifications),
   };
 }
 
