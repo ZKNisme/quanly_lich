@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BookOpen, Plus, Repeat, Trash2, X } from "lucide-react";
+import { ModalSheet } from "@/components/MotionPrimitives";
 import { DAY_SHORT_LABELS, isValidTimeRange } from "@/lib/date-utils";
 import type { DayOfWeek, RepeatMode, SubjectPreset } from "@/types/schedule";
 
@@ -73,14 +74,8 @@ export function SubjectsModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#231F20]/40 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-orange-200/70 bg-[#FFFDF9] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-orange-100 shrink-0">
+    <ModalSheet onClose={onClose} panelClassName="max-w-md max-h-[90dvh]">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-orange-100 shrink-0">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-sky-50 text-sky-800 border border-sky-200/70">
               <BookOpen className="h-4 w-4" />
@@ -297,8 +292,7 @@ export function SubjectsModal({
               : "Chọn thứ để thêm nhanh vào lịch"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }
 

@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Bell, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { BaoNhimLogo } from "@/components/BaoNhimLogo";
+import { IOS_EASE } from "@/components/MotionPrimitives";
 
 interface WorkspaceHeaderProps {
   weekOffset: number;
@@ -24,6 +27,15 @@ export function WorkspaceHeader({
   weekTitle,
   isHydrated,
 }: WorkspaceHeaderProps) {
+  const [reloading, setReloading] = useState(false);
+
+  const handleReload = () => {
+    setReloading(true);
+    setTimeout(() => {
+      window.location.reload();
+    }, 180);
+  };
+
   return (
     <header className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-5 pb-3 space-y-3">
       {/* Row 1: Bánh Bao Nhím Logo + Title + Week Switcher */}
@@ -52,12 +64,16 @@ export function WorkspaceHeader({
 
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={handleReload}
               aria-label="Tải lại trang"
               title="Tải lại trang"
-              className="flex h-9 w-9 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
+              className="flex h-9 w-9 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] transition"
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  reloading ? "rotate-180 text-[#FF7A00]" : ""
+                }`}
+              />
             </button>
           </div>
         </div>
@@ -81,16 +97,26 @@ export function WorkspaceHeader({
               title={
                 weekOffset === 0 ? "Đang xem tuần hiện tại" : "Bấm để về tuần này"
               }
-              className="px-2 py-1 text-xs font-extrabold text-[#231F20] tabular-nums hover:bg-orange-50/60 rounded-xl transition flex items-center gap-1.5"
+              className="px-2 py-1 text-xs font-extrabold text-[#231F20] tabular-nums hover:bg-orange-50/60 rounded-xl transition flex items-center gap-1.5 overflow-hidden"
             >
-              <span suppressHydrationWarning>
-                {isHydrated ? weekTitle : "Tuần --/-- - --/--"}
-              </span>
-              {weekOffset === 0 && (
-                <span className="rounded-lg bg-[#ECF7E4] px-1.5 py-0.5 text-[10px] font-bold text-[#276723] border border-[#C3E5AE]">
-                  Hiện tại
-                </span>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isHydrated ? weekTitle : "ssr"}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16, ease: IOS_EASE }}
+                  suppressHydrationWarning
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <span>{isHydrated ? weekTitle : "Tuần --/-- - --/--"}</span>
+                  {weekOffset === 0 && (
+                    <span className="rounded-lg bg-[#ECF7E4] px-1.5 py-0.5 text-[10px] font-bold text-[#276723] border border-[#C3E5AE]">
+                      Hiện tại
+                    </span>
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </button>
 
             <button
@@ -118,12 +144,16 @@ export function WorkspaceHeader({
 
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={handleReload}
             aria-label="Tải lại trang"
             title="Tải lại trang"
-            className="hidden lg:flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] active:scale-95 transition"
+            className="hidden lg:flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-orange-200/70 bg-[#FFFDF9] text-[#231F20]/75 hover:bg-orange-50 hover:text-[#FF7A00] transition"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw
+              className={`h-4 w-4 transition-transform duration-300 ${
+                reloading ? "rotate-180 text-[#FF7A00]" : ""
+              }`}
+            />
           </button>
         </div>
       </div>

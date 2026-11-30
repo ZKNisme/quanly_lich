@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Briefcase, Check, Trash2, X } from "lucide-react";
+import { ModalSheet } from "@/components/MotionPrimitives";
 import { JOB_COLOR_OPTIONS, JOB_COLOR_STYLES } from "@/lib/job-meta";
 import { DEFAULT_SESSION_TIMES } from "@/lib/sample-data";
 import type {
@@ -64,14 +65,12 @@ export function JobColumnModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#231F20]/40 backdrop-blur-[2px] p-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalSheet
+      onClose={onClose}
+      zIndexClass="z-[60]"
+      panelClassName="max-w-md max-h-[92dvh]"
     >
-      <div className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-orange-200/70 bg-[#FFFDF9] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-orange-100 shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-orange-100 shrink-0">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-orange-50 text-[#FF7A00] border border-orange-200">
               <Briefcase className="h-4 w-4" />
@@ -287,7 +286,6 @@ export function JobColumnModal({
             {isNew ? "Thêm công việc" : "Lưu thay đổi"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }

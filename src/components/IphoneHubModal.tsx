@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Bell,
   CalendarPlus,
@@ -15,6 +16,12 @@ import {
   Send,
   X,
 } from "lucide-react";
+import {
+  IOS_EASE,
+  IOS_PILL_SPRING,
+  IOS_VIEW_TRANSITION,
+  ModalSheet,
+} from "@/components/MotionPrimitives";
 import { formatCurrencyCompact } from "@/lib/job-meta";
 import { buildWidgetSnapshot } from "@/lib/notification-engine";
 import {
@@ -280,63 +287,73 @@ export function IphoneHubModal({
   const needsIosHomeScreenFirst = env.isIos && !env.isStandalone;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#231F20]/40 backdrop-blur-[2px] p-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalSheet
+      onClose={onClose}
+      panelClassName="max-w-md max-h-[88dvh] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="w-full max-w-md max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-orange-200/70 bg-[#FFFDF9] shadow-xl overflow-hidden pb-[env(safe-area-inset-bottom)]">
-        {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5 shrink-0">
-          <h2 className="text-sm font-extrabold text-[#231F20]">
-            Thông báo &amp; Tiện ích
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-[#231F20]/70 hover:bg-orange-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      {/* Compact Header */}
+      <div className="flex items-center justify-between px-4 pt-2.5 pb-2.5 shrink-0">
+        <h2 className="text-sm font-extrabold text-[#231F20]">
+          Thông báo &amp; Tiện ích
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Đóng"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-[#231F20]/70 hover:bg-orange-100"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Clean Segmented Tabs with Sliding Pill */}
+      <div className="px-4 pb-3 shrink-0">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-orange-50/70 border border-orange-200/60 p-1">
+          {(
+            [
+              { id: "notifications", label: "Thông báo", Icon: Bell },
+              { id: "widget", label: "Tiện ích", Icon: LayoutGrid },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`relative flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? "text-[#FFFDF9]"
+                    : "text-[#231F20]/65 hover:text-[#231F20]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="iphone-hub-tab-pill"
+                    transition={IOS_PILL_SPRING}
+                    className="absolute inset-0 rounded-xl bg-[#231F20]"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        {/* Clean Segmented Tabs */}
-        <div className="px-4 pb-3 shrink-0">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-orange-50/70 border border-orange-200/60 p-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("notifications")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
-                activeTab === "notifications"
-                  ? "bg-[#231F20] text-[#FFFDF9]"
-                  : "text-[#231F20]/65 hover:text-[#231F20]"
-              }`}
-            >
-              <Bell className="h-3.5 w-3.5" />
-              <span>Thông báo</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("widget")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
-                activeTab === "widget"
-                  ? "bg-[#231F20] text-[#FFFDF9]"
-                  : "text-[#231F20]/65 hover:text-[#231F20]"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Tiện ích</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-4 pb-5 space-y-3">
+      {/* Scrollable Body with Tab Transition */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5">
+        <AnimatePresence mode="wait" initial={false}>
           {activeTab === "notifications" ? (
-            <>
+            <motion.div
+              key="tab-notifications"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={IOS_VIEW_TRANSITION}
+              className="space-y-3"
+            >
               {/* Push Control Row */}
               {needsIosHomeScreenFirst ? (
                 <div className="rounded-2xl border border-orange-200 bg-orange-50/70 px-3.5 py-3 text-xs text-[#231F20]/85 leading-relaxed">
@@ -570,50 +587,68 @@ export function IphoneHubModal({
                     />
                   </button>
 
-                  {showAdvancedCron && (
-                    <div className="mt-1.5 rounded-2xl border border-orange-200/70 bg-white p-3 space-y-2">
-                      <div className="rounded-xl bg-orange-50/50 px-2.5 py-1.5 font-mono text-[10px] text-[#231F20]/75 break-all select-all">
-                        {cronUrl}
-                      </div>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText("cron", cronUrl, "Đã copy link Cron!")
-                          }
-                          className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#231F20] py-1.5 text-[11px] font-bold text-white"
-                        >
-                          {copiedKey === "cron" ? (
-                            <Check className="h-3 w-3 text-[#FF7A00]" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                          <span>
-                            {copiedKey === "cron" ? "Đã copy" : "Copy link"}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyAction !== null}
-                          onClick={handleRunCronNow}
-                          className="inline-flex items-center gap-1 rounded-xl border border-orange-200 px-3 py-1.5 text-[11px] font-bold text-[#231F20] hover:bg-orange-50"
-                        >
-                          {busyAction === "cron" ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Play className="h-3 w-3 text-[#FF7A00]" />
-                          )}
-                          <span>Chạy thử</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {showAdvancedCron && (
+                      <motion.div
+                        key="advanced-cron"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2, ease: IOS_EASE }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-1.5 rounded-2xl border border-orange-200/70 bg-white p-3 space-y-2">
+                          <div className="rounded-xl bg-orange-50/50 px-2.5 py-1.5 font-mono text-[10px] text-[#231F20]/75 break-all select-all">
+                            {cronUrl}
+                          </div>
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText("cron", cronUrl, "Đã copy link Cron!")
+                              }
+                              className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#231F20] py-1.5 text-[11px] font-bold text-white"
+                            >
+                              {copiedKey === "cron" ? (
+                                <Check className="h-3 w-3 text-[#FF7A00]" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>
+                                {copiedKey === "cron" ? "Đã copy" : "Copy link"}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={handleRunCronNow}
+                              className="inline-flex items-center gap-1 rounded-xl border border-orange-200 px-3 py-1.5 text-[11px] font-bold text-[#231F20] hover:bg-orange-50"
+                            >
+                              {busyAction === "cron" ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Play className="h-3 w-3 text-[#FF7A00]" />
+                              )}
+                              <span>Chạy thử</span>
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               )}
-            </>
+            </motion.div>
           ) : (
             /* TAB 2: WIDGETS (Minimal 2-option layout) */
-            <>
+            <motion.div
+              key="tab-widget"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={IOS_VIEW_TRANSITION}
+              className="space-y-3"
+            >
               {/* Option A: Native Apple Calendar Widget */}
               <div className="rounded-2xl border border-[#C3E5AE] bg-[#ECF7E4]/50 p-3.5 space-y-2.5">
                 <div>
@@ -755,22 +790,31 @@ export function IphoneHubModal({
                   </button>
                 </div>
 
-                {showScriptableSteps && (
-                  <ol className="pt-1.5 border-t border-orange-100 space-y-1 text-[11px] text-[#231F20]/75 leading-relaxed">
-                    <li>
-                      1. Tải app <strong>Scriptable</strong> (miễn phí) → bấm{" "}
-                      <strong>+</strong> → dán mã → lưu.
-                    </li>
-                    <li>
-                      2. Giữ Màn hình chính → <strong>+</strong> → chọn{" "}
-                      <strong>Scriptable</strong> (cỡ Nhỏ / Vừa / Lớn).
-                    </li>
-                    <li>
-                      3. Giữ Widget → <strong>Sửa tiện ích</strong> → chọn
-                      script vừa lưu.
-                    </li>
-                  </ol>
-                )}
+                <AnimatePresence initial={false}>
+                  {showScriptableSteps && (
+                    <motion.ol
+                      key="scriptable-steps"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2, ease: IOS_EASE }}
+                      className="overflow-hidden pt-1.5 border-t border-orange-100 space-y-1 text-[11px] text-[#231F20]/75 leading-relaxed"
+                    >
+                      <li>
+                        1. Tải app <strong>Scriptable</strong> (miễn phí) → bấm{" "}
+                        <strong>+</strong> → dán mã → lưu.
+                      </li>
+                      <li>
+                        2. Giữ Màn hình chính → <strong>+</strong> → chọn{" "}
+                        <strong>Scriptable</strong> (cỡ Nhỏ / Vừa / Lớn).
+                      </li>
+                      <li>
+                        3. Giữ Widget → <strong>Sửa tiện ích</strong> → chọn
+                        script vừa lưu.
+                      </li>
+                    </motion.ol>
+                  )}
+                </AnimatePresence>
               </div>
 
               {!env.isStandalone && (
@@ -779,10 +823,10 @@ export function IphoneHubModal({
                   <strong>Thêm vào MH chính</strong> để mở như app.
                 </p>
               )}
-            </>
+            </motion.div>
           )}
-        </div>
+        </AnimatePresence>
       </div>
-    </div>
+    </ModalSheet>
   );
 }

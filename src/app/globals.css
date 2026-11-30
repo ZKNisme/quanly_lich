@@ -30,6 +30,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Tactile iOS press feedback on interactive buttons */
+button:not(:disabled) {
+  transition-property: transform, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
+
 /* Striped orange & cream swirl pattern for Bánh Bao Nhím goal progress bar */
 .bg-bao-striped {
   background-color: #ff7a00;

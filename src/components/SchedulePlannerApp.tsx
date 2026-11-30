@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { CopyScheduleModal } from "@/components/CopyScheduleModal";
 import { DesktopRightSidebar } from "@/components/DesktopRightSidebar";
 import { DesktopWeekGrid } from "@/components/DesktopWeekGrid";
@@ -20,6 +21,10 @@ import { JobColumnModal } from "@/components/JobColumnModal";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { MobileIncomeJobsView } from "@/components/MobileIncomeJobsView";
 import { MobileScheduleView } from "@/components/MobileScheduleView";
+import {
+  IOS_PILL_SPRING,
+  IOS_VIEW_TRANSITION,
+} from "@/components/MotionPrimitives";
 import { SubjectsModal } from "@/components/SubjectsModal";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import {
@@ -681,52 +686,63 @@ export function SchedulePlannerApp() {
   };
 
   return (
-    <div className="min-h-dvh w-full text-[#231F20]">
-      <WorkspaceHeader
-        weekOffset={weekOffset}
-        onPrevWeek={() => setWeekOffset((w) => w - 1)}
-        onNextWeek={() => setWeekOffset((w) => w + 1)}
-        onResetToTodayWeek={() => {
-          setWeekOffset(0);
-          setUserSelectedDay(null);
-        }}
-        onOpenIphoneHub={(tab) => setIphoneHubTab(tab)}
-        isPushSubscribed={isPushSubscribed}
-        weekTitle={weekTitle}
-        isHydrated={isHydrated}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh w-full text-[#231F20]">
+        <WorkspaceHeader
+          weekOffset={weekOffset}
+          onPrevWeek={() => setWeekOffset((w) => w - 1)}
+          onNextWeek={() => setWeekOffset((w) => w + 1)}
+          onResetToTodayWeek={() => {
+            setWeekOffset(0);
+            setUserSelectedDay(null);
+          }}
+          onOpenIphoneHub={(tab) => setIphoneHubTab(tab)}
+          isPushSubscribed={isPushSubscribed}
+          weekTitle={weekTitle}
+          isHydrated={isHydrated}
+        />
 
-      {/* LAPTOP / DESKTOP 2-COLUMN WORKSPACE (70% Left Grid / 30% Right Sidebar) */}
-      <main className="hidden lg:grid lg:grid-cols-10 gap-5 max-w-7xl mx-auto px-6 pb-10 items-start">
-        <div className="lg:col-span-7">
-          <DesktopWeekGrid
-            weekDaysMeta={weekDaysMeta}
-            weekEvents={weekEvents}
-            jobs={state.jobs}
-            settings={state.settings}
-            onQuickAddOnDay={(dayOfWeek, startTime, endTime) =>
-              setEventDraft({
-                dayOfWeek,
-                startTime: startTime ?? "08:00",
-                endTime: endTime ?? "12:00",
-                category: startTime ? "work" : "study",
-              })
-            }
-            onEditEvent={(ev, isoDate) => {
-              const originalEvent =
-                state.events.find((item) => item.id === ev.id) ?? ev;
-              setEventDraft({
-                editingEvent: originalEvent,
-                occurrenceIsoDate: isoDate,
-                dayOfWeek: originalEvent.dayOfWeek,
-                startTime: ev.startTime,
-                endTime: ev.endTime,
-                category: originalEvent.category,
-              });
-            }}
-            isHydrated={isHydrated}
-          />
-        </div>
+        {/* LAPTOP / DESKTOP 2-COLUMN WORKSPACE (70% Left Grid / 30% Right Sidebar) */}
+        <main className="hidden lg:grid lg:grid-cols-10 gap-5 max-w-7xl mx-auto px-6 pb-10 items-start">
+          <div className="lg:col-span-7 overflow-hidden">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`desktop-week-${activeWeekKey}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={IOS_VIEW_TRANSITION}
+              >
+                <DesktopWeekGrid
+                  weekDaysMeta={weekDaysMeta}
+                  weekEvents={weekEvents}
+                  jobs={state.jobs}
+                  settings={state.settings}
+                  onQuickAddOnDay={(dayOfWeek, startTime, endTime) =>
+                    setEventDraft({
+                      dayOfWeek,
+                      startTime: startTime ?? "08:00",
+                      endTime: endTime ?? "12:00",
+                      category: startTime ? "work" : "study",
+                    })
+                  }
+                  onEditEvent={(ev, isoDate) => {
+                    const originalEvent =
+                      state.events.find((item) => item.id === ev.id) ?? ev;
+                    setEventDraft({
+                      editingEvent: originalEvent,
+                      occurrenceIsoDate: isoDate,
+                      dayOfWeek: originalEvent.dayOfWeek,
+                      startTime: ev.startTime,
+                      endTime: ev.endTime,
+                      category: originalEvent.category,
+                    });
+                  }}
+                  isHydrated={isHydrated}
+                />
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
         <div className="lg:col-span-3">
           <DesktopRightSidebar
@@ -754,69 +770,87 @@ export function SchedulePlannerApp() {
       </main>
 
       {/* MOBILE ONE-HANDED WORKSPACE (< 1024px) */}
-      <main className="lg:hidden">
-        {mobileTab === "schedule" ? (
-          <MobileScheduleView
-            weekDaysMeta={weekDaysMeta}
-            weekEvents={weekEvents}
-            jobs={state.jobs}
-            settings={state.settings}
-            selectedDay={selectedDay}
-            onSelectDay={setUserSelectedDay}
-            onEditEvent={(ev, isoDate) => {
-              const originalEvent =
-                state.events.find((item) => item.id === ev.id) ?? ev;
-              setEventDraft({
-                editingEvent: originalEvent,
-                occurrenceIsoDate: isoDate,
-                dayOfWeek: originalEvent.dayOfWeek,
-                startTime: ev.startTime,
-                endTime: ev.endTime,
-                category: originalEvent.category,
-              });
-            }}
-            onQuickAddInSlot={(day, startTime, endTime) =>
-              setEventDraft({
-                dayOfWeek: day,
-                startTime,
-                endTime,
-                category: "work",
-              })
-            }
-            onOpenSubjectsModal={() => setShowSubjectsModal(true)}
-            onOpenCopyModal={() => setShowCopyModal(true)}
-            isHydrated={isHydrated}
-          />
-        ) : (
-          <MobileIncomeJobsView
-            allEvents={state.events}
-            jobs={state.jobs}
-            monthlyIncomeGoal={state.settings.monthlyIncomeGoal}
-            onUpdateMonthlyGoal={(goal) => {
-              commitPlannerChange((prev) => ({
-                ...prev,
-                settings: { ...prev.settings, monthlyIncomeGoal: goal },
-              }));
-              showToast("Đã cập nhật mục tiêu tháng");
-            }}
-            onEditJob={(job) => setJobModalTarget(job)}
-            onAddNewJob={() => setJobModalTarget("new")}
-            onToggleOccurrenceCompleted={handleToggleOccurrenceCompleted}
-            onEditShiftEvent={(ev, isoDate) => {
-              const originalEvent =
-                state.events.find((item) => item.id === ev.id) ?? ev;
-              setEventDraft({
-                editingEvent: originalEvent,
-                occurrenceIsoDate: isoDate,
-                dayOfWeek: originalEvent.dayOfWeek,
-                startTime: ev.startTime,
-                endTime: ev.endTime,
-                category: originalEvent.category,
-              });
-            }}
-            isHydrated={isHydrated}
-          />
-        )}
+      <main className="lg:hidden overflow-x-clip">
+        <AnimatePresence mode="wait" initial={false}>
+          {mobileTab === "schedule" ? (
+            <motion.div
+              key="mobile-tab-schedule"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={IOS_VIEW_TRANSITION}
+            >
+              <MobileScheduleView
+                weekDaysMeta={weekDaysMeta}
+                weekEvents={weekEvents}
+                jobs={state.jobs}
+                settings={state.settings}
+                selectedDay={selectedDay}
+                onSelectDay={setUserSelectedDay}
+                onEditEvent={(ev, isoDate) => {
+                  const originalEvent =
+                    state.events.find((item) => item.id === ev.id) ?? ev;
+                  setEventDraft({
+                    editingEvent: originalEvent,
+                    occurrenceIsoDate: isoDate,
+                    dayOfWeek: originalEvent.dayOfWeek,
+                    startTime: ev.startTime,
+                    endTime: ev.endTime,
+                    category: originalEvent.category,
+                  });
+                }}
+                onQuickAddInSlot={(day, startTime, endTime) =>
+                  setEventDraft({
+                    dayOfWeek: day,
+                    startTime,
+                    endTime,
+                    category: "work",
+                  })
+                }
+                onOpenSubjectsModal={() => setShowSubjectsModal(true)}
+                onOpenCopyModal={() => setShowCopyModal(true)}
+                isHydrated={isHydrated}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="mobile-tab-income"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              transition={IOS_VIEW_TRANSITION}
+            >
+              <MobileIncomeJobsView
+                allEvents={state.events}
+                jobs={state.jobs}
+                monthlyIncomeGoal={state.settings.monthlyIncomeGoal}
+                onUpdateMonthlyGoal={(goal) => {
+                  commitPlannerChange((prev) => ({
+                    ...prev,
+                    settings: { ...prev.settings, monthlyIncomeGoal: goal },
+                  }));
+                  showToast("Đã cập nhật mục tiêu tháng");
+                }}
+                onEditJob={(job) => setJobModalTarget(job)}
+                onAddNewJob={() => setJobModalTarget("new")}
+                onToggleOccurrenceCompleted={handleToggleOccurrenceCompleted}
+                onEditShiftEvent={(ev, isoDate) => {
+                  const originalEvent =
+                    state.events.find((item) => item.id === ev.id) ?? ev;
+                  setEventDraft({
+                    editingEvent: originalEvent,
+                    occurrenceIsoDate: isoDate,
+                    dayOfWeek: originalEvent.dayOfWeek,
+                    startTime: ev.startTime,
+                    endTime: ev.endTime,
+                    category: originalEvent.category,
+                  });
+                }}
+                isHydrated={isHydrated}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <MobileBottomBar
           activeTab={mobileTab}
@@ -830,78 +864,104 @@ export function SchedulePlannerApp() {
               category: "work",
             })
           }
+          isQuickAddOpen={Boolean(eventDraft)}
           isHydrated={isHydrated}
         />
       </main>
 
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-24 lg:bottom-6 inset-x-0 z-50 pointer-events-none flex justify-center px-4">
-          <div className="rounded-2xl bg-[#231F20] px-4 py-2.5 text-xs font-bold text-[#FFFDF9] shadow-lg border border-orange-200/30">
-            {toast}
-          </div>
-        </div>
-      )}
+      {/* Animated Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast}
+            initial={{ opacity: 0, y: 20, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.95 }}
+            transition={IOS_PILL_SPRING}
+            className="fixed bottom-24 lg:bottom-6 inset-x-0 z-50 pointer-events-none flex justify-center px-4"
+          >
+            <div className="rounded-2xl bg-[#231F20] px-4 py-2.5 text-xs font-bold text-[#FFFDF9] shadow-lg border border-orange-200/30">
+              {toast}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Modals */}
-      {eventDraft && (
-        <EventShiftModal
-          initial={eventDraft}
-          activeWeekKey={activeWeekKey}
-          otherWeekKey={otherWeekKey}
-          allEvents={state.events}
-          jobs={state.jobs}
-          subjects={state.subjects}
-          onSave={handleSaveEvent}
-          onDelete={handleDeleteEvent}
-          onDeleteMany={handleDeleteManyEvents}
-          onOpenJobsModal={() => setJobModalTarget(state.jobs[0] ?? "new")}
-          onClose={() => setEventDraft(null)}
-        />
-      )}
+      {/* Animated Modals (iOS Bottom Sheets) */}
+      <AnimatePresence>
+        {eventDraft && (
+          <EventShiftModal
+            key="event-shift-modal"
+            initial={eventDraft}
+            activeWeekKey={activeWeekKey}
+            otherWeekKey={otherWeekKey}
+            allEvents={state.events}
+            jobs={state.jobs}
+            subjects={state.subjects}
+            onSave={handleSaveEvent}
+            onDelete={handleDeleteEvent}
+            onDeleteMany={handleDeleteManyEvents}
+            onOpenJobsModal={() => setJobModalTarget(state.jobs[0] ?? "new")}
+            onClose={() => setEventDraft(null)}
+          />
+        )}
+      </AnimatePresence>
 
-      {jobModalTarget !== null && (
-        <JobColumnModal
-          job={jobModalTarget === "new" ? null : jobModalTarget}
-          canDelete={state.jobs.length > 1}
-          onSaveJob={handleSaveJob}
-          onDeleteJob={handleDeleteJob}
-          onClose={() => setJobModalTarget(null)}
-        />
-      )}
+      <AnimatePresence>
+        {jobModalTarget !== null && (
+          <JobColumnModal
+            key="job-column-modal"
+            job={jobModalTarget === "new" ? null : jobModalTarget}
+            canDelete={state.jobs.length > 1}
+            onSaveJob={handleSaveJob}
+            onDeleteJob={handleDeleteJob}
+            onClose={() => setJobModalTarget(null)}
+          />
+        )}
+      </AnimatePresence>
 
-      {showSubjectsModal && (
-        <SubjectsModal
-          subjects={state.subjects}
-          onAddSubject={handleAddSubject}
-          onDeleteSubject={handleDeleteSubject}
-          onCommitSubjectToDays={handleCommitSubjectDays}
-          onClose={() => setShowSubjectsModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showSubjectsModal && (
+          <SubjectsModal
+            key="subjects-modal"
+            subjects={state.subjects}
+            onAddSubject={handleAddSubject}
+            onDeleteSubject={handleDeleteSubject}
+            onCommitSubjectToDays={handleCommitSubjectDays}
+            onClose={() => setShowSubjectsModal(false)}
+          />
+        )}
+      </AnimatePresence>
 
-      {showCopyModal && (
-        <CopyScheduleModal
-          weekEvents={weekEvents}
-          jobs={state.jobs}
-          subjects={state.subjects}
-          weekDaysMeta={weekDaysMeta}
-          weekTitle={weekTitle}
-          onCopied={(msg) => showToast(msg)}
-          onClose={() => setShowCopyModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showCopyModal && (
+          <CopyScheduleModal
+            key="copy-schedule-modal"
+            weekEvents={weekEvents}
+            jobs={state.jobs}
+            subjects={state.subjects}
+            weekDaysMeta={weekDaysMeta}
+            weekTitle={weekTitle}
+            onCopied={(msg) => showToast(msg)}
+            onClose={() => setShowCopyModal(false)}
+          />
+        )}
+      </AnimatePresence>
 
-      {iphoneHubTab !== null && (
-        <IphoneHubModal
-          initialTab={iphoneHubTab}
-          state={state}
-          onUpdateNotifications={handleUpdateNotifications}
-          onSubscriptionStatusChange={setIsPushSubscribed}
-          onToast={showToast}
-          onClose={() => setIphoneHubTab(null)}
-        />
-      )}
-    </div>
+      <AnimatePresence>
+        {iphoneHubTab !== null && (
+          <IphoneHubModal
+            key="iphone-hub-modal"
+            initialTab={iphoneHubTab}
+            state={state}
+            onUpdateNotifications={handleUpdateNotifications}
+            onSubscriptionStatusChange={setIsPushSubscribed}
+            onToast={showToast}
+            onClose={() => setIphoneHubTab(null)}
+          />
+        )}
+      </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertTriangle,
   BookOpen,
@@ -13,6 +14,11 @@ import {
   Plus,
   Repeat,
 } from "lucide-react";
+import {
+  IOS_EASE,
+  IOS_PILL_SPRING,
+  IOS_VIEW_TRANSITION,
+} from "@/components/MotionPrimitives";
 import {
   formatDurationVi,
   formatTimeRangeShort,
@@ -76,6 +82,15 @@ export function MobileScheduleView({
   const [mobileMode, setMobileMode] = useState<"timeline" | "overview">(
     "timeline"
   );
+  const [dayDirection, setDayDirection] = useState<number>(1);
+
+  const handlePickDay = (day: DayOfWeek) => {
+    setDayDirection(day >= selectedDay ? 1 : -1);
+    onSelectDay(day);
+    if (mobileMode === "overview") {
+      setMobileMode("timeline");
+    }
+  };
 
   const selectedDayMeta = weekDaysMeta[selectedDay] ?? weekDaysMeta[0];
   const dayEvents = getEventsForDay(weekEvents, selectedDay).map((ev) =>
@@ -107,26 +122,28 @@ export function MobileScheduleView({
               <button
                 key={day.dayOfWeek}
                 type="button"
-                onClick={() => {
-                  onSelectDay(day.dayOfWeek);
-                  if (mobileMode === "overview") {
-                    setMobileMode("timeline");
-                  }
-                }}
-                className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl border transition min-h-[52px] ${
+                onClick={() => handlePickDay(day.dayOfWeek)}
+                className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl border transition-colors min-h-[52px] ${
                   isSelected && mobileMode === "timeline"
-                    ? "bg-[#231F20] border-[#231F20] text-[#FFFDF9]"
+                    ? "border-transparent text-[#FFFDF9]"
                     : day.isToday && isHydrated
                       ? "bg-[#FFFDF9] border-[#FF7A00] text-[#231F20]"
                       : "bg-[#FFFDF9] border-orange-200/70 text-[#231F20]"
                 }`}
               >
-                <span className="text-[11px] font-bold leading-none">
+                {isSelected && mobileMode === "timeline" && (
+                  <motion.span
+                    layoutId="mobile-day-pill"
+                    transition={IOS_PILL_SPRING}
+                    className="absolute inset-0 rounded-2xl bg-[#231F20]"
+                  />
+                )}
+                <span className="relative z-10 text-[11px] font-bold leading-none">
                   {day.shortLabel}
                 </span>
                 <span
                   suppressHydrationWarning
-                  className={`mt-1 text-[10.5px] font-semibold tabular-nums leading-none ${
+                  className={`relative z-10 mt-1 text-[10.5px] font-semibold tabular-nums leading-none ${
                     isSelected && mobileMode === "timeline"
                       ? "text-orange-200"
                       : "text-[#231F20]/60"
@@ -136,7 +153,7 @@ export function MobileScheduleView({
                 </span>
 
                 {/* Category Dots */}
-                <div className="mt-1.5 flex items-center gap-0.5 h-1.5">
+                <div className="relative z-10 mt-1.5 flex items-center gap-0.5 h-1.5">
                   {hasStudy && (
                     <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
                   )}
@@ -152,32 +169,46 @@ export function MobileScheduleView({
           })}
         </div>
 
-        {/* Sub-bar: Mode Toggle + Soi ca nhanh */}
+        {/* Sub-bar: Mode Toggle + Thêm môn */}
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex rounded-2xl border border-orange-200/70 bg-[#FFFDF9] p-0.5">
             <button
               type="button"
               onClick={() => setMobileMode("timeline")}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`relative inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-colors ${
                 mobileMode === "timeline"
-                  ? "bg-[#231F20] text-[#FFFDF9]"
+                  ? "text-[#FFFDF9]"
                   : "text-[#231F20]/70"
               }`}
             >
-              <ListTodo className="h-3 w-3" />
-              <span>Theo ngày</span>
+              {mobileMode === "timeline" && (
+                <motion.span
+                  layoutId="mobile-mode-pill"
+                  transition={IOS_PILL_SPRING}
+                  className="absolute inset-0 rounded-xl bg-[#231F20]"
+                />
+              )}
+              <ListTodo className="relative z-10 h-3 w-3" />
+              <span className="relative z-10">Theo ngày</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileMode("overview")}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`relative inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-colors ${
                 mobileMode === "overview"
-                  ? "bg-[#231F20] text-[#FFFDF9]"
+                  ? "text-[#FFFDF9]"
                   : "text-[#231F20]/70"
               }`}
             >
-              <CalendarDays className="h-3 w-3" />
-              <span>Tổng quan 7 ngày</span>
+              {mobileMode === "overview" && (
+                <motion.span
+                  layoutId="mobile-mode-pill"
+                  transition={IOS_PILL_SPRING}
+                  className="absolute inset-0 rounded-xl bg-[#231F20]"
+                />
+              )}
+              <CalendarDays className="relative z-10 h-3 w-3" />
+              <span className="relative z-10">Tổng quan 7 ngày</span>
             </button>
           </div>
 
@@ -194,8 +225,17 @@ export function MobileScheduleView({
         </div>
       </div>
 
-      {mobileMode === "timeline" ? (
-        <div className="px-3 space-y-2.5">
+      <div className="overflow-x-clip">
+        <AnimatePresence mode="wait" initial={false}>
+          {mobileMode === "timeline" ? (
+            <motion.div
+              key={`day-${selectedDayMeta.isoDate}`}
+              initial={{ opacity: 0, x: dayDirection * 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -dayDirection * 20 }}
+              transition={IOS_VIEW_TRANSITION}
+              className="px-3 space-y-2.5"
+            >
           {/* Selected Day Header Card */}
           <div className="flex items-center justify-between rounded-3xl border border-orange-200/70 bg-[#FFFDF9] px-4 py-3">
             <div>
@@ -241,7 +281,7 @@ export function MobileScheduleView({
               </button>
             </div>
           ) : (
-            eventTimelineItems.map((item) => {
+            eventTimelineItems.map((item, idx) => {
             const {
               event,
               hasOverlap,
@@ -275,11 +315,18 @@ export function MobileScheduleView({
                   : "bg-rose-50 text-rose-700 border-rose-200/70";
 
             return (
-              <button
+              <motion.button
                 key={event.id}
                 type="button"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.2,
+                  delay: Math.min(idx * 0.035, 0.14),
+                  ease: IOS_EASE,
+                }}
                 onClick={() => onEditEvent(event, selectedDayMeta.isoDate)}
-                className={`w-full text-left rounded-3xl border p-4 space-y-2 active:scale-[0.99] transition ${cardClass}`}
+                className={`w-full text-left rounded-3xl border p-4 space-y-2 ${cardClass}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums">
@@ -348,14 +395,21 @@ export function MobileScheduleView({
                     </span>
                   </div>
                 )}
-              </button>
+              </motion.button>
             );
           })
           )}
-        </div>
-      ) : (
-        /* Compact Mobile 7-Day Overview Grid */
-        <div className="px-2.5">
+            </motion.div>
+          ) : (
+            /* Compact Mobile 7-Day Overview Grid */
+            <motion.div
+              key="overview-7day"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={IOS_VIEW_TRANSITION}
+              className="px-2.5"
+            >
           <div className="rounded-3xl border border-orange-200/70 bg-[#FFFDF9] overflow-hidden">
             <div className="grid grid-cols-[42px_repeat(7,minmax(0,1fr))] border-b border-orange-200/60 bg-orange-50/40 text-[11px] font-bold text-[#231F20]">
               <div className="py-2 text-center border-r border-orange-200/60">
@@ -461,9 +515,11 @@ export function MobileScheduleView({
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <div className="px-3 pt-1">
         <button

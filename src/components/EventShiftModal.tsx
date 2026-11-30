@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   Briefcase,
   CalendarClock,
@@ -12,6 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { IOS_PILL_SPRING, ModalSheet } from "@/components/MotionPrimitives";
 import {
   DAY_SHORT_LABELS,
   formatDurationVi,
@@ -409,14 +411,8 @@ export function EventShiftModal({
   const hasOverlap = (conflictReport?.overlaps.length ?? 0) > 0;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#231F20]/40 backdrop-blur-[2px] p-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-orange-200/70 bg-[#FFFDF9] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-orange-100 shrink-0">
+    <ModalSheet onClose={onClose} panelClassName="max-w-md max-h-[92dvh]">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-orange-100 shrink-0">
           <h2 className="text-sm font-extrabold text-[#231F20]">
             {isEditing ? "Chỉnh sửa lịch / ca làm" : "Thêm lịch / chốt ca mới"}
           </h2>
@@ -435,23 +431,45 @@ export function EventShiftModal({
           onSubmit={handleSubmit}
           className="flex-1 overflow-y-auto p-4 space-y-3.5"
         >
-          {/* Category Pills */}
+          {/* Category Pills with Sliding Background */}
           <div className="grid grid-cols-3 gap-1.5">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleCategoryChange(tab.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-2xl border py-2 text-xs font-bold transition ${
-                  category === tab.id
-                    ? tab.activeClass
-                    : "border-orange-200/70 bg-white text-[#231F20]/70 hover:bg-orange-50/40"
-                }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${tab.dot}`} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
+            {CATEGORY_TABS.map((tab) => {
+              const active = category === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleCategoryChange(tab.id)}
+                  className={`relative flex items-center justify-center gap-1.5 rounded-2xl border py-2 text-xs font-bold transition-colors ${
+                    active
+                      ? "border-transparent"
+                      : "border-orange-200/70 bg-white text-[#231F20]/70 hover:bg-orange-50/40"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="event-category-pill"
+                      transition={IOS_PILL_SPRING}
+                      className={`absolute inset-0 rounded-2xl border ${tab.activeClass}`}
+                    />
+                  )}
+                  <span className={`relative z-10 h-2 w-2 rounded-full ${tab.dot}`} />
+                  <span
+                    className={`relative z-10 ${
+                      active
+                        ? tab.id === "study"
+                          ? "text-sky-800"
+                          : tab.id === "personal"
+                            ? "text-rose-700"
+                            : "text-orange-800"
+                        : ""
+                    }`}
+                  >
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Quick Subject Picker when category === "study" */}
@@ -1072,7 +1090,6 @@ export function EventShiftModal({
                   : "Lưu lịch"}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }

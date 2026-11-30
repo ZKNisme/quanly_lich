@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Briefcase, BookOpen, Check, Copy, User, X } from "lucide-react";
+import { ModalSheet } from "@/components/MotionPrimitives";
 import {
   buildCustomCopyScheduleText,
   type CopyScheduleFilter,
@@ -124,14 +125,8 @@ export function CopyScheduleModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#231F20]/40 backdrop-blur-[2px] p-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-orange-200/70 bg-[#FFFDF9] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-orange-100 shrink-0">
+    <ModalSheet onClose={onClose} panelClassName="max-w-md max-h-[92dvh]">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-orange-100 shrink-0">
           <div>
             <h2 className="text-sm font-extrabold text-[#231F20]">
               Copy lịch chốt ({weekTitle})
@@ -358,8 +353,7 @@ export function CopyScheduleModal({
             )}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }
 

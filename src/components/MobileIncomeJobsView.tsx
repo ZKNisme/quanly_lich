@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Briefcase,
   CheckCircle2,
@@ -9,6 +10,11 @@ import {
   Plus,
   Target,
 } from "lucide-react";
+import {
+  IOS_EASE,
+  IOS_PILL_SPRING,
+  IOS_VIEW_TRANSITION,
+} from "@/components/MotionPrimitives";
 import { DAY_SHORT_LABELS } from "@/lib/date-utils";
 import {
   formatCurrencyVnd,
@@ -75,7 +81,7 @@ export function MobileIncomeJobsView({
 
   return (
     <div className="px-3 pb-28 space-y-3">
-      {/* Period Selector */}
+      {/* Period Selector with Sliding Pill */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-orange-200/70 bg-[#FFFDF9] p-1">
         {(
           [
@@ -83,21 +89,39 @@ export function MobileIncomeJobsView({
             { id: "next_week", label: "Tuần sau" },
             { id: "this_month", label: "Tháng này" },
           ] as Array<{ id: IncomeFilterPeriod; label: string }>
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setPeriod(item.id)}
-            className={`rounded-xl py-2 text-xs font-bold transition ${
-              period === item.id
-                ? "bg-[#231F20] text-[#FFFDF9]"
-                : "text-[#231F20]/70"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        ).map((item) => {
+          const active = period === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setPeriod(item.id)}
+              className={`relative rounded-xl py-2 text-xs font-bold transition-colors ${
+                active ? "text-[#FFFDF9]" : "text-[#231F20]/70"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="mobile-income-period-pill"
+                  transition={IOS_PILL_SPRING}
+                  className="absolute inset-0 rounded-xl bg-[#231F20]"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={period}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={IOS_VIEW_TRANSITION}
+          className="space-y-3"
+        >
 
       {/* Earned vs Projected Card */}
       <div className="rounded-3xl border border-orange-200/70 bg-[#FFFDF9] p-4 space-y-3">
@@ -196,12 +220,16 @@ export function MobileIncomeJobsView({
           )}
 
           <div className="relative h-3.5 w-full overflow-hidden rounded-full border border-orange-200/80 bg-orange-50/70">
-            <div
-              style={{ width: `${totalPct}%` }}
+            <motion.div
+              initial={false}
+              animate={{ width: `${totalPct}%` }}
+              transition={{ duration: 0.45, ease: IOS_EASE }}
               className="absolute inset-y-0 left-0 rounded-full bg-bao-striped-soft"
             />
-            <div
-              style={{ width: `${earnedPct}%` }}
+            <motion.div
+              initial={false}
+              animate={{ width: `${earnedPct}%` }}
+              transition={{ duration: 0.45, ease: IOS_EASE }}
               className="absolute inset-y-0 left-0 rounded-full bg-bao-striped"
             />
           </div>
@@ -357,6 +385,8 @@ export function MobileIncomeJobsView({
           </div>
         )}
       </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
