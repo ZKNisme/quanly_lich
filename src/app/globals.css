@@ -45,6 +45,23 @@ button:not(:disabled):active {
   button:not(:disabled):active {
     transform: none;
   }
+  .animate-loopy-float {
+    animation: none !important;
+  }
+}
+
+@keyframes loopy-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-loopy-float {
+  animation: loopy-float 3.2s ease-in-out infinite;
 }
 
 /* Striped orange & cream swirl pattern for Bánh Bao Nhím goal progress bar */

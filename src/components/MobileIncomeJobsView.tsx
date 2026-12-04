@@ -15,6 +15,7 @@ import {
   IOS_PILL_SPRING,
   IOS_VIEW_TRANSITION,
 } from "@/components/MotionPrimitives";
+import { LoopyBuddyBar, LoopySticker } from "@/components/LoopySticker";
 import { DAY_SHORT_LABELS } from "@/lib/date-utils";
 import {
   formatCurrencyVnd,
@@ -240,6 +241,25 @@ export function MobileIncomeJobsView({
               : `Còn thiếu ${formatCurrencyVnd(goalValue - monthSummary.totalAmount)} (đã đạt ${totalPct}%)`}
           </p>
         </div>
+
+        <LoopyBuddyBar
+          defaultMood={
+            monthSummary.totalAmount >= goalValue || summary.earnedAmount > 0
+              ? "shy"
+              : summary.upcomingCount >= 4
+                ? "tired"
+                : "wave"
+          }
+          defaultQuote={
+            monthSummary.totalAmount >= goalValue
+              ? "Đạt 100% mục tiêu tháng rùi, ngại qué :>>>>"
+              : summary.earnedAmount > 0
+                ? "Tiền về ví rùi, cố lên ăn bánh bao nha~"
+                : summary.upcomingCount >= 4
+                  ? "Chạy show nhiều ca quá, nhớ nghỉ ngơi nha!"
+                  : "Hế lô! Bấm + để thêm ca làm mới nè~"
+          }
+        />
       </div>
 
       {/* 3 Jobs List */}
@@ -312,8 +332,14 @@ export function MobileIncomeJobsView({
         </div>
 
         {summary.occurrences.length === 0 ? (
-          <div className="p-5 text-center text-xs text-[#231F20]/60">
-            Chưa có ca làm nào trong kỳ này.
+          <div className="p-5 flex flex-col items-center gap-2 text-center text-xs text-[#231F20]/65 font-semibold">
+            <LoopySticker
+              mood="wave"
+              floating
+              className="h-16 w-16 rounded-3xl"
+              sizes="64px"
+            />
+            <span>Chưa có ca làm nào trong kỳ này nè~</span>
           </div>
         ) : (
           <div className="divide-y divide-orange-100/70">

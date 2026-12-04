@@ -20,6 +20,11 @@ import {
   IOS_VIEW_TRANSITION,
 } from "@/components/MotionPrimitives";
 import {
+  LOOPY_META,
+  LoopySticker,
+  type LoopyMood,
+} from "@/components/LoopySticker";
+import {
   formatDurationVi,
   formatTimeRangeShort,
   getDurationMinutes,
@@ -82,6 +87,7 @@ export function MobileScheduleView({
   const [mobileMode, setMobileMode] = useState<"timeline" | "overview">(
     "timeline"
   );
+  const [loopyTapCount, setLoopyTapCount] = useState(0);
   const [dayDirection, setDayDirection] = useState<number>(1);
 
   const handlePickDay = (day: DayOfWeek) => {
@@ -237,37 +243,101 @@ export function MobileScheduleView({
               className="px-3 space-y-2.5"
             >
           {/* Selected Day Header Card */}
-          <div className="flex items-center justify-between rounded-3xl border border-orange-200/70 bg-[#FFFDF9] px-4 py-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-extrabold text-[#231F20]">
-                  {selectedDayMeta.fullLabel}
-                </h2>
-                {selectedDayMeta.isToday && isHydrated && (
-                  <span className="rounded-lg bg-[#FF7A00] px-2 py-0.5 text-[10px] font-bold text-white">
-                    Hôm nay
-                  </span>
-                )}
-              </div>
-              <p
-                suppressHydrationWarning
-                className="text-[11px] text-[#231F20]/60 tabular-nums"
-              >
-                {isHydrated ? selectedDayMeta.shortDate : "--/--"} •{" "}
-                {dayEvents.length} lịch trình
-              </p>
-            </div>
+          {(() => {
+            const hasAnyOverlap = eventTimelineItems.some((i) => i.hasOverlap);
+            const hasHeavyDay =
+              dayEvents.length >= 3 ||
+              dayEvents.some((ev) => ev.category === "work" && ev.isOvernight);
+            const hasDoneWork =
+              isHydrated &&
+              dayEvents.some(
+                (ev) =>
+                  ev.category === "work" &&
+                  isOccurrenceManuallyCompleted(ev, selectedDayMeta.isoDate)
+              );
+            const baseMood: LoopyMood = hasAnyOverlap
+              ? "angry"
+              : hasHeavyDay
+                ? "tired"
+                : hasDoneWork
+                  ? "shy"
+                  : "wave";
+            const moodCycle: LoopyMood[] = ["wave", "shy", "tired", "angry"];
+            const shownMood =
+              loopyTapCount === 0
+                ? baseMood
+                : moodCycle[
+                    (moodCycle.indexOf(baseMood) + loopyTapCount) %
+                      moodCycle.length
+                  ];
 
-            <div className="rounded-2xl border border-[#C3E5AE] bg-[#ECF7E4] px-3 py-1.5 text-xs font-bold text-[#276723] tabular-nums">
-              Rảnh {formatDurationVi(totalFreeMinutes)}
-            </div>
-          </div>
+            return (
+              <div className="flex items-center justify-between gap-2 rounded-3xl border border-orange-200/70 bg-[#FFFDF9] px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLoopyTapCount((c) => (c + 1) % moodCycle.length)
+                    }
+                    title={LOOPY_META[shownMood].quote}
+                    aria-label="Đổi biểu cảm Loopy"
+                    className="shrink-0"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={shownMood}
+                        initial={{ scale: 0.78, rotate: -6, opacity: 0 }}
+                        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                        exit={{ scale: 0.78, rotate: 6, opacity: 0 }}
+                        transition={IOS_PILL_SPRING}
+                      >
+                        <LoopySticker
+                          mood={shownMood}
+                          className="h-11 w-11 rounded-2xl"
+                          sizes="48px"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </button>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-extrabold text-[#231F20]">
+                        {selectedDayMeta.fullLabel}
+                      </h2>
+                      {selectedDayMeta.isToday && isHydrated && (
+                        <span className="rounded-lg bg-[#FF7A00] px-2 py-0.5 text-[10px] font-bold text-white">
+                          Hôm nay
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      suppressHydrationWarning
+                      className="text-[11px] text-[#231F20]/60 tabular-nums"
+                    >
+                      {isHydrated ? selectedDayMeta.shortDate : "--/--"} •{" "}
+                      {dayEvents.length} lịch trình
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#C3E5AE] bg-[#ECF7E4] px-3 py-1.5 text-xs font-bold text-[#276723] tabular-nums shrink-0">
+                  Rảnh {formatDurationVi(totalFreeMinutes)}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Vertical Timeline Cards */}
           {eventTimelineItems.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200/80 bg-[#FFFDF9]/80 px-4 py-6 text-center space-y-2.5">
-              <p className="text-xs font-semibold text-[#231F20]/60">
-                Chưa có lịch trình nào trong ngày này.
+            <div className="rounded-3xl border border-dashed border-pink-200/90 bg-[#FFFDF9]/90 px-4 py-6 text-center flex flex-col items-center gap-2.5">
+              <LoopySticker
+                mood="wave"
+                floating
+                className="h-20 w-20 rounded-3xl"
+                sizes="80px"
+              />
+              <p className="text-xs font-bold text-[#231F20]/70">
+                Hôm nay rảnh rang quá trời~ Nghỉ ngơi hoặc thêm việc mới nha!
               </p>
               <button
                 type="button"

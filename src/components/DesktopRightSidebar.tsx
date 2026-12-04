@@ -13,6 +13,7 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { LoopyBuddyBar } from "@/components/LoopySticker";
 import { DAY_SHORT_LABELS, isValidTimeRange } from "@/lib/date-utils";
 import { formatCurrencyVnd, JOB_COLOR_STYLES } from "@/lib/job-meta";
 import { computePeriodIncomeSummary } from "@/lib/payroll-engine";
@@ -241,6 +242,25 @@ export function DesktopRightSidebar({
               : `Còn thiếu ${formatCurrencyVnd(goalValue - monthSummary.totalAmount)} (đạt ${totalPct}%)`}
           </p>
         </div>
+
+        <LoopyBuddyBar
+          defaultMood={
+            monthSummary.totalAmount >= goalValue || shownSummary.earnedAmount > 0
+              ? "shy"
+              : shownSummary.upcomingCount >= 4
+                ? "tired"
+                : "wave"
+          }
+          defaultQuote={
+            monthSummary.totalAmount >= goalValue
+              ? "Đạt 100% mục tiêu tháng rùi, ngại qué :>>>>"
+              : shownSummary.earnedAmount > 0
+                ? "Tiền về ví rùi, cố lên ăn bánh bao nha~"
+                : shownSummary.upcomingCount >= 4
+                  ? "Tuần này chạy show nhiều quá, giữ sức nhé!"
+                  : "Hế lô! Bắt đầu tuần mới thật vui vẻ nha~"
+          }
+        />
       </div>
 
       {/* Card 2: Danh sách 3 Job Part-time */}

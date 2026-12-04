@@ -31,6 +31,7 @@ import {
   calculateShiftPay,
   formatShortDateFromIso,
 } from "@/lib/payroll-engine";
+import { LoopySticker } from "@/components/LoopySticker";
 import { checkTimeConflicts, getEventsForWeek } from "@/lib/schedule-engine";
 import type {
   DayOfWeek,
@@ -764,7 +765,15 @@ export function EventShiftModal({
 
               <div className="flex items-center justify-between pt-0.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#276723]">
-                  <Coins className="h-3.5 w-3.5" />
+                  {isCompleted ? (
+                    <LoopySticker
+                      mood="shy"
+                      className="h-6 w-6 rounded-full"
+                      sizes="24px"
+                    />
+                  ) : (
+                    <Coins className="h-3.5 w-3.5" />
+                  )}
                   {isCompleted ? "Lương thực nhận ca này" : "Lương dự kiến ca"}
                 </span>
                 {payPreview && (
@@ -876,18 +885,25 @@ export function EventShiftModal({
           {timeValid && conflictReport && (
             <div className="space-y-1.5">
               {hasOverlap ? (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700 space-y-0.5">
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <ShieldAlert className="h-4 w-4 shrink-0" />
-                    <span>Trùng khung giờ!</span>
+                <div className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                  <LoopySticker
+                    mood="angry"
+                    className="h-12 w-12 rounded-2xl"
+                    sizes="48px"
+                  />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                      <span>Trùng khung giờ!</span>
+                    </div>
+                    {conflictReport.overlaps.map((o) => (
+                      <p key={`${o.day}-${o.event.id}`}>
+                        • {DAY_SHORT_LABELS[o.day]}: Trùng{" "}
+                        <strong>{o.event.title}</strong> ({o.event.startTime}–
+                        {o.event.endTime})
+                      </p>
+                    ))}
                   </div>
-                  {conflictReport.overlaps.map((o) => (
-                    <p key={`${o.day}-${o.event.id}`}>
-                      • {DAY_SHORT_LABELS[o.day]}: Trùng{" "}
-                      <strong>{o.event.title}</strong> ({o.event.startTime}–
-                      {o.event.endTime})
-                    </p>
-                  ))}
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 rounded-2xl border border-[#C3E5AE] bg-[#ECF7E4] px-3 py-2 text-xs font-semibold text-[#276723]">

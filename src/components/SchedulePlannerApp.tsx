@@ -17,6 +17,7 @@ import {
   type EventShiftDraft,
 } from "@/components/EventShiftModal";
 import { JobColumnModal } from "@/components/JobColumnModal";
+import { LoopySticker } from "@/components/LoopySticker";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { MobileIncomeJobsView } from "@/components/MobileIncomeJobsView";
 import { MobileScheduleView } from "@/components/MobileScheduleView";
@@ -836,8 +837,20 @@ export function SchedulePlannerApp() {
             transition={IOS_PILL_SPRING}
             className="fixed bottom-24 lg:bottom-6 inset-x-0 z-50 pointer-events-none flex justify-center px-4"
           >
-            <div className="rounded-2xl bg-[#231F20] px-4 py-2.5 text-xs font-bold text-[#FFFDF9] shadow-lg border border-orange-200/30">
-              {toast}
+            <div className="inline-flex items-center gap-2 rounded-2xl bg-[#231F20] pl-2 pr-4 py-1.5 text-xs font-bold text-[#FFFDF9] shadow-lg border border-orange-200/30">
+              <LoopySticker
+                mood={
+                  toast.toLowerCase().includes("chốt") ||
+                  toast.toLowerCase().includes("copy")
+                    ? "shy"
+                    : toast.toLowerCase().includes("xóa")
+                      ? "tired"
+                      : "wave"
+                }
+                className="h-7 w-7 rounded-full"
+                sizes="28px"
+              />
+              <span>{toast}</span>
             </div>
           </motion.div>
         )}

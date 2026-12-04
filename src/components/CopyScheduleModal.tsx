@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Briefcase, BookOpen, Check, Copy, User, X } from "lucide-react";
 import { ModalSheet } from "@/components/MotionPrimitives";
+import { LoopySticker } from "@/components/LoopySticker";
 import {
   buildCustomCopyScheduleText,
   type CopyScheduleFilter,
@@ -127,13 +128,20 @@ export function CopyScheduleModal({
   return (
     <ModalSheet onClose={onClose} panelClassName="max-w-md max-h-[92dvh]">
       <div className="flex items-center justify-between px-4 py-3 border-b border-orange-100 shrink-0">
-          <div>
-            <h2 className="text-sm font-extrabold text-[#231F20]">
-              Copy lịch chốt ({weekTitle})
-            </h2>
-            <p className="text-[11px] text-[#231F20]/60">
-              Chọn lịch làm, môn học hoặc lịch cá nhân để xuất gọn đẹp
-            </p>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <LoopySticker
+              mood={copied ? "shy" : "wave"}
+              className="h-10 w-10 rounded-2xl"
+              sizes="40px"
+            />
+            <div className="min-w-0">
+              <h2 className="text-sm font-extrabold text-[#231F20]">
+                Copy lịch chốt ({weekTitle})
+              </h2>
+              <p className="text-[11px] text-[#231F20]/60">
+                Chọn lịch làm, môn học hoặc lịch cá nhân để xuất gọn đẹp
+              </p>
+            </div>
           </div>
           <button
             type="button"
